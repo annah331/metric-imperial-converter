@@ -1,42 +1,54 @@
 function ConvertHandler() {
+  // Parse the number from input
   this.getNum = function (input) {
-    if (!input) return 1;
+    let result;
+    let num = input.match(/^[\d/.]+/); // match digits, dots, slash at start
 
-    const regex = /^[\d/.]+/;
-    const numStr = input.match(regex) ? input.match(regex)[0] : '';
-
-    if (!numStr) return 1;
-
-    if (numStr.split('/').length > 2) return 'invalid number';
+    if (!num) return 1; // default if no number provided
 
     try {
-      return eval(numStr);
-    } catch (e) {
+      if (num[0].includes('/')) {
+        const nums = num[0].split('/');
+        if (nums.length > 2) return 'invalid number';
+        result = parseFloat(nums[0]) / parseFloat(nums[1]);
+      } else {
+        result = parseFloat(num[0]);
+      }
+    } catch {
       return 'invalid number';
     }
+
+    return isNaN(result) ? 'invalid number' : result;
   };
 
+  // Parse the unit from input
   this.getUnit = function (input) {
-    const units = ['gal', 'l', 'mi', 'km', 'lbs', 'kg'];
-    const regex = /[a-zA-Z]+$/;
-    const unit = input.match(regex) ? input.match(regex)[0].toLowerCase() : '';
-    if (unit === 'l') return 'L';
-    if (units.includes(unit)) return unit;
-    return 'invalid unit';
+    let unit = input.match(/[a-zA-Z]+$/); // get letters at end
+    if (!unit) return 'invalid unit';
+
+    let lowerUnit = unit[0].toLowerCase();
+    const validUnits = ['gal', 'l', 'mi', 'km', 'lbs', 'kg'];
+
+    if (lowerUnit === 'l') lowerUnit = 'L'; // special case for liters
+
+    if (!validUnits.includes(lowerUnit.toLowerCase())) return 'invalid unit';
+    return lowerUnit;
   };
 
+  // Return the corresponding converted unit
   this.getReturnUnit = function (initUnit) {
     const map = {
       gal: 'L',
-      l: 'gal',
+      L: 'gal',
       mi: 'km',
       km: 'mi',
       lbs: 'kg',
       kg: 'lbs',
     };
-    return map[initUnit.toLowerCase()] || 'invalid unit';
+    return map[initUnit];
   };
 
+  // Spell out units for string output
   this.spellOutUnit = function (unit) {
     const map = {
       gal: 'gallons',
@@ -46,20 +58,21 @@ function ConvertHandler() {
       lbs: 'pounds',
       kg: 'kilograms',
     };
-    return map[unit] || 'invalid unit';
+    return map[unit];
   };
 
+  // Perform conversion
   this.convert = function (initNum, initUnit) {
     const galToL = 3.78541;
     const lbsToKg = 0.453592;
     const miToKm = 1.60934;
-
     let result;
-    switch (initUnit.toLowerCase()) {
+
+    switch (initUnit) {
       case 'gal':
         result = initNum * galToL;
         break;
-      case 'l':
+      case 'L':
         result = initNum / galToL;
         break;
       case 'lbs':
@@ -75,12 +88,13 @@ function ConvertHandler() {
         result = initNum / miToKm;
         break;
       default:
-        result = 'invalid unit';
+        result = null;
     }
 
-    return typeof result === 'number' ? Math.round(result * 1e5) / 1e5 : result;
+    return parseFloat(result.toFixed(5));
   };
 
+  // Return a descriptive string
   this.getString = function (initNum, initUnit, returnNum, returnUnit) {
     const initUnitStr = this.spellOutUnit(initUnit);
     const returnUnitStr = this.spellOutUnit(returnUnit);
